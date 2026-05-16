@@ -4,7 +4,7 @@ import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
-import { GoogleLogin } from "@react-oauth/google";
+import { GoogleSignIn } from "@/components/GoogleSignIn";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLocale } from "@/contexts/LocaleContext";
 import { api } from "@/lib/api";
@@ -43,14 +43,11 @@ function LoginForm() {
     }
   }
 
-  async function handleGoogle(credentialResponse: { credential?: string }) {
-    if (!credentialResponse.credential) return;
+  async function handleGoogle(credential: string) {
     setGoogleLoading(true);
     setError("");
     try {
-      const data = await api.post<AuthResponse>("/api/auth/google", {
-        credential: credentialResponse.credential,
-      });
+      const data = await api.post<AuthResponse>("/api/auth/google", { credential });
       login(data.token, data.user);
       router.push(callbackUrl);
     } catch (err) {
@@ -72,22 +69,13 @@ function LoginForm() {
 
         {hasGoogle && (
           <>
-            <div className="flex justify-center">
-              {googleLoading ? (
-                <div className="flex items-center gap-2 text-sm text-[var(--muted)]">
-                  <Loader2 className="h-4 w-4 animate-spin" /> {t("signing_google")}
-                </div>
-              ) : (
-                <GoogleLogin
-                  onSuccess={handleGoogle}
-                  onError={() => setError(t("google_failed"))}
-                  text="signin_with"
-                  shape="rectangular"
-                  theme="outline"
-                  use_fedcm_for_button={false}
-                />
-              )}
-            </div>
+            <GoogleSignIn
+              loading={googleLoading}
+              onStart={() => setError("")}
+              onSuccess={handleGoogle}
+              onError={() => setError(t("google_failed"))}
+              text="signin_with"
+            />
             <div className="my-5 flex items-center gap-3">
               <div className="h-px flex-1 bg-[var(--border)]" />
               <span className="text-xs text-[var(--muted)]">{t("or_divider")}</span>

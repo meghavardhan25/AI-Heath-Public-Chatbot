@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
-import { GoogleLogin } from "@react-oauth/google";
+import { GoogleSignIn } from "@/components/GoogleSignIn";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLocale } from "@/contexts/LocaleContext";
 import { api } from "@/lib/api";
@@ -19,7 +19,8 @@ export default function SignupPage() {
   const { login } = useAuth();
   const router = useRouter();
 
-  const [name, setName] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
@@ -29,10 +30,20 @@ export default function SignupPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const first = firstName.trim();
+    const last = lastName.trim();
+    if (!first || !last) {
+      setError(t("name_required"));
+      return;
+    }
     if (password.length < 8) { setError(t("password_too_short")); return; }
     setError(""); setLoading(true);
     try {
-      const data = await api.post<AuthResponse>("/api/auth/register", { name, email, password });
+      const data = await api.post<AuthResponse>("/api/auth/register", {
+        name: `${first} ${last}`,
+        email,
+        password,
+      });
       login(data.token, data.user);
       router.push("/chat");
     } catch (err) {
@@ -42,13 +53,11 @@ export default function SignupPage() {
     }
   }
 
-  async function handleGoogle(credentialResponse: { credential?: string }) {
-    if (!credentialResponse.credential) return;
-    setGoogleLoading(true); setError("");
+  async function handleGoogle(credential: string) {
+    setGoogleLoading(true);
+    setError("");
     try {
-      const data = await api.post<AuthResponse>("/api/auth/google", {
-        credential: credentialResponse.credential,
-      });
+      const data = await api.post<AuthResponse>("/api/auth/google", { credential });
       login(data.token, data.user);
       router.push("/chat");
     } catch (err) {
@@ -70,22 +79,13 @@ export default function SignupPage() {
 
         {hasGoogle && (
           <>
-            <div className="flex justify-center">
-              {googleLoading ? (
-                <div className="flex items-center gap-2 text-sm text-[var(--muted)]">
-                  <Loader2 className="h-4 w-4 animate-spin" /> {t("signing_google")}
-                </div>
-              ) : (
-                <GoogleLogin
-                  onSuccess={handleGoogle}
-                  onError={() => setError(t("google_failed"))}
-                  text="signup_with"
-                  shape="rectangular"
-                  theme="outline"
-                  use_fedcm_for_button={false}
-                />
-              )}
-            </div>
+            <GoogleSignIn
+              loading={googleLoading}
+              onStart={() => setError("")}
+              onSuccess={handleGoogle}
+              onError={() => setError(t("google_failed"))}
+              text="signup_with"
+            />
             <div className="my-5 flex items-center gap-3">
               <div className="h-px flex-1 bg-[var(--border)]" />
               <span className="text-xs text-[var(--muted)]">{t("or_divider")}</span>
@@ -98,11 +98,31 @@ export default function SignupPage() {
           {error && (
             <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-400">{error}</div>
           )}
-          <div>
-            <label className="mb-1.5 block text-sm font-medium text-[var(--foreground)]">{t("full_name")}</label>
-            <input type="text" required value={name} onChange={(e) => setName(e.target.value)}
-              placeholder="Alex Johnson"
-              className="w-full rounded-xl border border-[var(--border)] bg-white px-4 py-3 text-sm text-[var(--foreground)] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/40 dark:bg-slate-700" />
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="mb-1.5 block text-sm font-medium text-[var(--foreground)]">{t("first_name")}</label>
+              <input
+                type="text"
+                required
+                autoComplete="given-name"
+                value={firstName}
+                onChange={(e) => setFirstName(e.target.value)}
+                placeholder="Alex"
+                className="w-full rounded-xl border border-[var(--border)] bg-white px-4 py-3 text-sm text-[var(--foreground)] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/40 dark:bg-slate-700"
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-sm font-medium text-[var(--foreground)]">{t("last_name")}</label>
+              <input
+                type="text"
+                required
+                autoComplete="family-name"
+                value={lastName}
+                onChange={(e) => setLastName(e.target.value)}
+                placeholder="Johnson"
+                className="w-full rounded-xl border border-[var(--border)] bg-white px-4 py-3 text-sm text-[var(--foreground)] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/40 dark:bg-slate-700"
+              />
+            </div>
           </div>
           <div>
             <label className="mb-1.5 block text-sm font-medium text-[var(--foreground)]">{t("email")}</label>

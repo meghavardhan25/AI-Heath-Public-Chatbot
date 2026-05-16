@@ -7,8 +7,7 @@ export function GoogleOAuthProviderWrapper({
 }: {
   children: React.ReactNode;
 }) {
-  const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "";
-  // If no client ID, render without the provider (Google sign-in won't appear)
+  const clientId = (process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "").trim();
   if (!clientId) return <>{children}</>;
   return <GoogleOAuthProvider clientId={clientId}>{children}</GoogleOAuthProvider>;
 }

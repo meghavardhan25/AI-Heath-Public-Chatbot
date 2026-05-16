@@ -7,6 +7,7 @@ import {
   useEffect,
   type ReactNode,
 } from "react";
+import { getApiBase } from "@/lib/api";
 
 export type AuthUser = {
   id: string;
@@ -57,7 +58,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       dispatch({ type: "DONE_LOADING" });
       return;
     }
-    fetch(`${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000"}/api/auth/me`, {
+    fetch(`${getApiBase()}/api/auth/me`, {
       headers: { Authorization: `Bearer ${token}` },
     })
       .then((r) => (r.ok ? r.json() : Promise.reject()))

@@ -1,4 +1,11 @@
-const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
+export function getApiBase(): string {
+  return (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000").replace(
+    /\/+$/,
+    "",
+  );
+}
+
+const BASE = getApiBase();
 
 function getToken(): string | null {
   if (typeof window === "undefined") return null;
